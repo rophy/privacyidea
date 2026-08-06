@@ -1,0 +1,20 @@
+{{- if .Values.mariadb.enabled -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "privacyidea.fullname" . }}-mariadb
+  labels:
+    {{- include "privacyidea.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mariadb
+spec:
+  type: ClusterIP
+  clusterIP: None
+  ports:
+    - port: 3306
+      targetPort: mysql
+      protocol: TCP
+      name: mysql
+  selector:
+    {{- include "privacyidea.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: mariadb
+{{- end }}

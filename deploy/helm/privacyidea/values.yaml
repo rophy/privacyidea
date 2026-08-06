@@ -1,0 +1,105 @@
+global:
+  imageRegistry: ""
+  imagePullSecrets: []
+
+image:
+  repository: ghcr.io/rophy/privacyidea
+  tag: ""
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: privacyidea.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources: {}
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  fsGroup: 65534
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+# -- privacyIDEA secrets
+secrets:
+  # Set to true to have the chart create Secret resources.
+  # Set to false and provide existingSecret to use pre-created Secrets.
+  create: true
+  # Base64-encoded 96 random bytes. Auto-generated if empty.
+  encKey: ""
+  # Random string used as pepper. Auto-generated if empty.
+  pepper: ""
+  # Flask secret key. Auto-generated if empty.
+  secretKey: ""
+  # PEM-encoded RSA 2048 audit signing keys.
+  auditKeyPrivate: ""
+  auditKeyPublic: ""
+  # Name of existing Secret containing: enckey, pepper, secret-key
+  existingSecret: ""
+  # Name of existing Secret containing: audit-key-private, audit-key-public
+  existingAuditSecret: ""
+
+# -- Database configuration (external)
+database:
+  host: ""
+  port: 3306
+  name: privacyidea
+  user: privacyidea
+  driver: "mysql+pymysql"
+  extraParams: ""
+  # DB password — only used when existingSecret is not set
+  password: ""
+  # Name of existing Secret containing key "db-password"
+  existingSecret: ""
+
+# -- Embedded MariaDB (dev/test only)
+mariadb:
+  enabled: false
+  image:
+    repository: mariadb
+    tag: "10.11"
+    pullPolicy: IfNotPresent
+  auth:
+    rootPassword: ""
+    database: privacyidea
+    username: privacyidea
+    password: ""
+  persistence:
+    enabled: true
+    size: 10Gi
+    storageClass: ""
+
+# -- Optional Redis
+redis:
+  enabled: false
+  image:
+    repository: redis
+    tag: "7-alpine"
+    pullPolicy: IfNotPresent
+  password: ""
+  persistence:
+    enabled: true
+    size: 1Gi
+    storageClass: ""

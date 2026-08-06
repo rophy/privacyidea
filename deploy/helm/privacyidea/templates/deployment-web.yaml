@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "privacyidea.fullname" . }}
+  labels:
+    {{- include "privacyidea.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "privacyidea.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      labels:
+        {{- include "privacyidea.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: web
+    spec:
+      serviceAccountName: {{ include "privacyidea.serviceAccountName" . }}
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.securityContext | nindent 8 }}
+      containers:
+        - name: privacyidea
+          image: {{ include "privacyidea.image" (dict "image" .Values.image "global" .Values.global "chart" .Chart) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ include "privacyidea.fullname" . }}
+          env:
+            - name: PI_DB_PASSWORD_FILE
+              value: /run/secrets/db-password
+            - name: PI_ENCFILE
+              value: /run/secrets/enckey
+            - name: PI_PEPPER_FILE
+              value: /run/secrets/pepper
+            - name: PI_SECRET_KEY_FILE
+              value: /run/secrets/secret-key
+            - name: PI_AUDIT_KEY_PRIVATE
+              value: /run/secrets/audit-key-private
+            - name: PI_AUDIT_KEY_PUBLIC
+              value: /run/secrets/audit-key-public
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: secrets
+              mountPath: /run/secrets/enckey
+              subPath: enckey
+              readOnly: true
+            - name: secrets
+              mountPath: /run/secrets/pepper
+              subPath: pepper
+              readOnly: true
+            - name: secrets
+              mountPath: /run/secrets/secret-key
+              subPath: secret-key
+              readOnly: true
+            - name: audit-secrets
+              mountPath: /run/secrets/audit-key-private
+              subPath: audit-key-private
+              readOnly: true
+            - name: audit-secrets
+              mountPath: /run/secrets/audit-key-public
+              subPath: audit-key-public
+              readOnly: true
+            - name: db-secret
+              mountPath: /run/secrets/db-password
+              subPath: db-password
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: secrets
+          secret:
+            secretName: {{ include "privacyidea.secretName" . }}
+        - name: audit-secrets
+          secret:
+            secretName: {{ include "privacyidea.auditSecretName" . }}
+        - name: db-secret
+          secret:
+            secretName: {{ include "privacyidea.dbSecretName" . }}
+        - name: tmp
+          emptyDir: {}
+        - name: shm
+          emptyDir:
+            medium: Memory

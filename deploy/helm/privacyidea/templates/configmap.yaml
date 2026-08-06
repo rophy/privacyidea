@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "privacyidea.fullname" . }}
+  labels:
+    {{- include "privacyidea.labels" . | nindent 4 }}
+data:
+  PI_DB_HOST: {{ include "privacyidea.dbHost" . | quote }}
+  PI_DB_PORT: {{ .Values.database.port | default 3306 | quote }}
+  PI_DB_NAME: {{ include "privacyidea.dbName" . | quote }}
+  PI_DB_USER: {{ include "privacyidea.dbUser" . | quote }}
+  PI_DB_DRIVER: {{ .Values.database.driver | default "mysql+pymysql" | quote }}
+  {{- if .Values.database.extraParams }}
+  PI_DB_EXTRA_PARAMS: {{ .Values.database.extraParams | quote }}
+  {{- end }}
+  {{- if .Values.redis.enabled }}
+  PI_REDIS_URL: {{ include "privacyidea.redisUrl" . | quote }}
+  {{- end }}

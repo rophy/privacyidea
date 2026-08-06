@@ -1,0 +1,6 @@
+apiVersion: v2
+name: privacyidea
+description: A Helm chart for deploying privacyIDEA with optional MariaDB and Redis
+version: 0.1.0
+appVersion: "3.13.3"
+type: application

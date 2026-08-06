@@ -4,8 +4,6 @@ on:
   push:
     tags:
       - 'v*'
-    branches:
-      - 'test-actions-trigger'
 
 env:
   REGISTRY: ghcr.io
