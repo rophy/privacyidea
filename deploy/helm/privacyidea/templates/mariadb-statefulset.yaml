@@ -35,7 +35,7 @@ spec:
             - name: MARIADB_ROOT_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "privacyidea.fullname" . }}-mariadb
+                  name: {{ required "mariadb.auth.existingSecret is required when mariadb is enabled" .Values.mariadb.auth.existingSecret }}
                   key: root-password
             - name: MARIADB_DATABASE
               value: {{ .Values.mariadb.auth.database | quote }}
@@ -44,7 +44,7 @@ spec:
             - name: MARIADB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "privacyidea.fullname" . }}-mariadb
+                  name: {{ required "mariadb.auth.existingSecret is required when mariadb is enabled" .Values.mariadb.auth.existingSecret }}
                   key: db-password
           livenessProbe:
             exec:

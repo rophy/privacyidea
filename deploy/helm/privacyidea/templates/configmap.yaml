@@ -5,6 +5,10 @@ metadata:
   labels:
     {{- include "privacyidea.labels" . | nindent 4 }}
 data:
+  PI_CONFIG_NAME: docker
+  SECRET_KEY_FILE: /run/secrets/secret_key
+  PI_PEPPER_FILE: /run/secrets/pepper
+  PI_DB_PASSWORD_FILE: /run/secrets/db-password
   PI_DB_HOST: {{ include "privacyidea.dbHost" . | quote }}
   PI_DB_PORT: {{ .Values.database.port | default 3306 | quote }}
   PI_DB_NAME: {{ include "privacyidea.dbName" . | quote }}

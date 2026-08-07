@@ -39,12 +39,18 @@ spec:
               protocol: TCP
           livenessProbe:
             exec:
-              command: ["redis-cli", "ping"]
+              command:
+                - sh
+                - -c
+                - redis-cli {{- if .Values.redis.password }} -a "$REDIS_PASSWORD" --no-auth-warning{{- end }} ping | grep -q PONG
             initialDelaySeconds: 10
             periodSeconds: 10
           readinessProbe:
             exec:
-              command: ["redis-cli", "ping"]
+              command:
+                - sh
+                - -c
+                - redis-cli {{- if .Values.redis.password }} -a "$REDIS_PASSWORD" --no-auth-warning{{- end }} ping | grep -q PONG
             initialDelaySeconds: 5
             periodSeconds: 5
           volumeMounts:

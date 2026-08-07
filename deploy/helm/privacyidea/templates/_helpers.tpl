@@ -88,38 +88,24 @@ Usage: {{ include "privacyidea.subImage" (dict "image" .Values.mariadb.image "gl
 {{- end }}
 
 {{/*
-PI secrets name — chart-created or user-provided.
+PI secrets name (enckey, pepper, secret-key).
 */}}
 {{- define "privacyidea.secretName" -}}
-{{- if .Values.secrets.create -}}
-{{- include "privacyidea.fullname" . -}}
-{{- else -}}
-{{- required "secrets.existingSecret is required when secrets.create is false" .Values.secrets.existingSecret -}}
-{{- end -}}
+{{- required "secrets.secretName is required" .Values.secrets.secretName -}}
 {{- end }}
 
 {{/*
-PI audit secrets name.
+PI audit secrets name (audit-key-private, audit-key-public).
 */}}
 {{- define "privacyidea.auditSecretName" -}}
-{{- if .Values.secrets.create -}}
-{{- printf "%s-audit" (include "privacyidea.fullname" .) -}}
-{{- else -}}
-{{- required "secrets.existingAuditSecret is required when secrets.create is false" .Values.secrets.existingAuditSecret -}}
-{{- end -}}
+{{- required "secrets.auditSecretName is required" .Values.secrets.auditSecretName -}}
 {{- end }}
 
 {{/*
-DB password secret name.
+DB password secret name (db-password).
 */}}
 {{- define "privacyidea.dbSecretName" -}}
-{{- if .Values.mariadb.enabled -}}
-{{- printf "%s-mariadb" (include "privacyidea.fullname" .) -}}
-{{- else if .Values.database.existingSecret -}}
-{{- .Values.database.existingSecret -}}
-{{- else -}}
-{{- printf "%s-db" (include "privacyidea.fullname" .) -}}
-{{- end -}}
+{{- required "secrets.dbSecretName is required" .Values.secrets.dbSecretName -}}
 {{- end }}
 
 {{/*
@@ -153,6 +139,51 @@ DB user.
 {{- else -}}
 {{- .Values.database.user -}}
 {{- end -}}
+{{- end }}
+
+{{/*
+Common secret volume mounts shared across all PI containers.
+*/}}
+{{- define "privacyidea.secretVolumeMounts" -}}
+- name: secrets
+  mountPath: /run/secrets/enckey
+  subPath: enckey
+  readOnly: true
+- name: secrets
+  mountPath: /run/secrets/pepper
+  subPath: pepper
+  readOnly: true
+- name: secrets
+  mountPath: /run/secrets/secret_key
+  subPath: secret-key
+  readOnly: true
+- name: audit-secrets
+  mountPath: /run/secrets/audit_key_private
+  subPath: audit-key-private
+  readOnly: true
+- name: audit-secrets
+  mountPath: /run/secrets/audit_key_public
+  subPath: audit-key-public
+  readOnly: true
+- name: db-secret
+  mountPath: /run/secrets/db-password
+  subPath: db-password
+  readOnly: true
+{{- end }}
+
+{{/*
+Common secret volumes shared across all PI deployments.
+*/}}
+{{- define "privacyidea.secretVolumes" -}}
+- name: secrets
+  secret:
+    secretName: {{ include "privacyidea.secretName" . }}
+- name: audit-secrets
+  secret:
+    secretName: {{ include "privacyidea.auditSecretName" . }}
+- name: db-secret
+  secret:
+    secretName: {{ include "privacyidea.dbSecretName" . }}
 {{- end }}
 
 {{/*

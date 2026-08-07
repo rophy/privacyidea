@@ -13,6 +13,8 @@ spec:
       app.kubernetes.io/component: cron
   template:
     metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
       labels:
         {{- include "privacyidea.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: cron
@@ -24,6 +26,30 @@ spec:
       {{- end }}
       securityContext:
         {{- toYaml .Values.securityContext | nindent 8 }}
+      initContainers:
+        - name: init-db
+          image: {{ include "privacyidea.image" (dict "image" .Values.image "global" .Values.global "chart" .Chart) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          env:
+            - name: PI_CREATE_TABLES
+              value: "true"
+            - name: PI_RUN_MIGRATIONS
+              value: "true"
+            - name: PI_INIT_ONLY
+              value: "true"
+            - name: PRIVACYIDEA_PI_AUDIT_NO_SIGN
+              value: "true"
+          envFrom:
+            - configMapRef:
+                name: {{ include "privacyidea.fullname" . }}
+          volumeMounts:
+            {{- include "privacyidea.secretVolumeMounts" . | nindent 12 }}
+            - name: etc-privacyidea
+              mountPath: /etc/privacyidea
+            - name: tmp
+              mountPath: /tmp
       containers:
         - name: privacyidea-cron
           image: {{ include "privacyidea.image" (dict "image" .Values.image "global" .Values.global "chart" .Chart) }}
@@ -33,18 +59,6 @@ spec:
           env:
             - name: PI_CRON_MODE
               value: "true"
-            - name: PI_DB_PASSWORD_FILE
-              value: /run/secrets/db-password
-            - name: PI_ENCFILE
-              value: /run/secrets/enckey
-            - name: PI_PEPPER_FILE
-              value: /run/secrets/pepper
-            - name: PI_SECRET_KEY_FILE
-              value: /run/secrets/secret-key
-            - name: PI_AUDIT_KEY_PRIVATE
-              value: /run/secrets/audit-key-private
-            - name: PI_AUDIT_KEY_PUBLIC
-              value: /run/secrets/audit-key-public
           envFrom:
             - configMapRef:
                 name: {{ include "privacyidea.fullname" . }}
@@ -53,41 +67,14 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           volumeMounts:
-            - name: secrets
-              mountPath: /run/secrets/enckey
-              subPath: enckey
-              readOnly: true
-            - name: secrets
-              mountPath: /run/secrets/pepper
-              subPath: pepper
-              readOnly: true
-            - name: secrets
-              mountPath: /run/secrets/secret-key
-              subPath: secret-key
-              readOnly: true
-            - name: audit-secrets
-              mountPath: /run/secrets/audit-key-private
-              subPath: audit-key-private
-              readOnly: true
-            - name: audit-secrets
-              mountPath: /run/secrets/audit-key-public
-              subPath: audit-key-public
-              readOnly: true
-            - name: db-secret
-              mountPath: /run/secrets/db-password
-              subPath: db-password
-              readOnly: true
+            {{- include "privacyidea.secretVolumeMounts" . | nindent 12 }}
+            - name: etc-privacyidea
+              mountPath: /etc/privacyidea
             - name: tmp
               mountPath: /tmp
       volumes:
-        - name: secrets
-          secret:
-            secretName: {{ include "privacyidea.secretName" . }}
-        - name: audit-secrets
-          secret:
-            secretName: {{ include "privacyidea.auditSecretName" . }}
-        - name: db-secret
-          secret:
-            secretName: {{ include "privacyidea.dbSecretName" . }}
+        {{- include "privacyidea.secretVolumes" . | nindent 8 }}
+        - name: etc-privacyidea
+          emptyDir: {}
         - name: tmp
           emptyDir: {}

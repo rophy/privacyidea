@@ -33,8 +33,9 @@ resources: {}
 
 securityContext:
   runAsNonRoot: true
-  runAsUser: 65534
-  fsGroup: 65534
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
 
 containerSecurityContext:
   allowPrivilegeEscalation: false
@@ -42,24 +43,15 @@ containerSecurityContext:
   capabilities:
     drop: [ALL]
 
-# -- privacyIDEA secrets
+# -- privacyIDEA secrets (must be pre-created externally)
+# Use deploy/helm/init-secrets.sh to generate them for local testing.
 secrets:
-  # Set to true to have the chart create Secret resources.
-  # Set to false and provide existingSecret to use pre-created Secrets.
-  create: true
-  # Base64-encoded 96 random bytes. Auto-generated if empty.
-  encKey: ""
-  # Random string used as pepper. Auto-generated if empty.
-  pepper: ""
-  # Flask secret key. Auto-generated if empty.
-  secretKey: ""
-  # PEM-encoded RSA 2048 audit signing keys.
-  auditKeyPrivate: ""
-  auditKeyPublic: ""
-  # Name of existing Secret containing: enckey, pepper, secret-key
-  existingSecret: ""
-  # Name of existing Secret containing: audit-key-private, audit-key-public
-  existingAuditSecret: ""
+  # Name of Secret containing keys: enckey, pepper, secret-key
+  secretName: ""
+  # Name of Secret containing keys: audit-key-private, audit-key-public
+  auditSecretName: ""
+  # Name of Secret containing key: db-password
+  dbSecretName: ""
 
 # -- Database configuration (external)
 database:
@@ -69,10 +61,6 @@ database:
   user: privacyidea
   driver: "mysql+pymysql"
   extraParams: ""
-  # DB password — only used when existingSecret is not set
-  password: ""
-  # Name of existing Secret containing key "db-password"
-  existingSecret: ""
 
 # -- Embedded MariaDB (dev/test only)
 mariadb:
@@ -82,14 +70,25 @@ mariadb:
     tag: "10.11"
     pullPolicy: IfNotPresent
   auth:
-    rootPassword: ""
     database: privacyidea
     username: privacyidea
-    password: ""
+    # Name of Secret containing keys: root-password, db-password
+    existingSecret: ""
   persistence:
     enabled: true
     size: 10Gi
     storageClass: ""
+
+# -- Optional MailHog (dev/test only — fake SMTP server with web UI)
+# Configure as SMTP server in privacyIDEA admin UI:
+#   Server: <release>-privacyidea-mailhog  Port: 1025  No TLS
+# Web UI: port-forward to 8025
+mailhog:
+  enabled: false
+  image:
+    repository: mailhog/mailhog
+    tag: "v1.0.1"
+    pullPolicy: IfNotPresent
 
 # -- Optional Redis
 redis:
